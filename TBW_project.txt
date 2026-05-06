@@ -1,0 +1,717 @@
+EDA:
+
+# =========================
+# 🔴 1. IMPORT LIBRARIES
+# =========================
+import pandas as pd
+import numpy as np
+
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.svm import SVC
+
+
+# =========================
+# 🔴 2. LOAD DATASET (EDA)
+# =========================
+df = pd.read_csv("bank.csv")
+
+print("First 5 rows:")
+print(df.head())
+
+print("\nShape:", df.shape)
+
+print("\nData Types:")
+print(df.dtypes)
+
+print("\nMissing Values:")
+print(df.isnull().sum())
+
+
+# =========================
+# 🔴 3. ENCODING (PREPROCESSING)
+# =========================
+# categorical columns
+cat_cols = ['job', 'marital', 'education', 'contact']
+
+le = LabelEncoder()
+
+for col in cat_cols:
+    df[col] = le.fit_transform(df[col])
+
+print("\nAfter Encoding:")
+print(df.head())
+
+
+# =========================
+# 🔴 4. TARGET ANALYSIS
+# =========================
+
+# Normalize value counts of target
+print("\nTarget (y) distribution:")
+print(df['y'].value_counts(normalize=True))
+
+# Crosstab y vs housing
+print("\nCrosstab (y vs housing):")
+print(pd.crosstab(df['y'], df['housing'], margins=True))
+
+
+# =========================
+# 🔴 5. GROUPING (EDA)
+# =========================
+avg_balance = df.groupby('education')['balance'].mean().sort_values()
+
+print("\nAverage Balance by Education:")
+print(avg_balance)
+
+print("\nHighest Average Balance Group:")
+print(avg_balance.idxmax())
+
+
+# =========================
+# 🔴 6. FEATURE SELECTION + SPLIT
+# =========================
+# Encode target y (yes/no → 1/0)
+df['y'] = LabelEncoder().fit_transform(df['y'])
+
+X = df.drop('y', axis=1)
+y = df['y']
+
+# Split 80/20
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+
+# =========================
+# 🔴 7. DECISION TREE
+# =========================
+dt = DecisionTreeClassifier(random_state=42)
+dt.fit(X_train, y_train)
+
+dt_train_acc = accuracy_score(y_train, dt.predict(X_train))
+dt_test_acc = accuracy_score(y_test, dt.predict(X_test))
+
+print("\n=== Decision Tree ===")
+print("Training Accuracy:", dt_train_acc)
+print("Testing Accuracy:", dt_test_acc)
+
+
+# =========================
+# 🔴 8. RANDOM FOREST
+# =========================
+rf = RandomForestClassifier(n_estimators=100, random_state=42)
+rf.fit(X_train, y_train)
+
+rf_test_acc = accuracy_score(y_test, rf.predict(X_test))
+
+print("\n=== Random Forest ===")
+print("Testing Accuracy:", rf_test_acc)
+
+
+# =========================
+# 🔴 9. SVM
+# =========================
+# Scale data for SVM
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+svm = SVC()
+svm.fit(X_train_scaled, y_train)
+
+svm_test_acc = accuracy_score(y_test, svm.predict(X_test_scaled))
+
+print("\n=== SVM ===")
+print("Testing Accuracy:", svm_test_acc)
+
+
+# =========================
+# 🔴 10. BEST MODEL
+# =========================
+print("\n=== Model Comparison ===")
+print("Decision Tree:", dt_test_acc)
+print("Random Forest:", rf_test_acc)
+print("SVM:", svm_test_acc)
+
+best_model = max(
+    {"DT": dt_test_acc, "RF": rf_test_acc, "SVM": svm_test_acc},
+    key=lambda x: {"DT": dt_test_acc, "RF": rf_test_acc, "SVM": svm_test_acc}[x]
+)
+
+print("Best Model:", best_model)
+
+
+
+X-------------------------------------------X----------------------------------------------------------------X
+20marks:
+
+# =========================
+# 🔴 1. IMPORT LIBRARIES
+# =========================
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.decomposition import PCA
+from sklearn.cluster import KMeans
+
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+from sklearn.model_selection import KFold, cross_val_score
+
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.svm import SVC
+
+
+# =========================
+# 🔴 2. LOAD DATASET (EDA START)
+# =========================
+df = pd.read_csv('/content/Country-data - Country-data.csv')
+
+print("Shape of dataset:", df.shape)
+print("\nFirst 5 rows:")
+display(df.head())
+
+print("\nDataset Info:")
+df.info()
+
+print("\nSummary Statistics:")
+display(df.describe())
+
+print("\nMissing Values:")
+print(df.isnull().sum())
+
+print("\nDuplicate Rows:", df.duplicated().sum())
+
+
+# =========================
+# 🔴 3. EDA VISUALIZATION
+# =========================
+
+# Histograms → distribution samajhne ke liye
+df.hist(figsize=(15,12))
+plt.suptitle("Feature Distributions")
+plt.show()
+
+# Correlation Heatmap → features ka relation
+plt.figure(figsize=(14,10))
+sns.heatmap(df.drop('country', axis=1).corr(), annot=True, cmap='coolwarm')
+plt.title("Correlation Heatmap")
+plt.show()
+
+# Boxplots → outliers detect karne ke liye
+plt.figure(figsize=(18,10))
+for i, col in enumerate(df.columns[1:], 1):
+    plt.subplot(4, 5, i)
+    sns.boxplot(y=df[col])
+    plt.title(col)
+plt.tight_layout()
+plt.show()
+
+
+# =========================
+# 🔴 4. DATA PREPROCESSING
+# =========================
+
+# Encoding → categorical ko numeric banana
+label_encoder = LabelEncoder()
+df['country_encoded'] = label_encoder.fit_transform(df['country'])
+
+# Normalization → data scale karna
+X = df.drop(['country'], axis=1)
+
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+
+print("Data normalized successfully.")
+
+
+# =========================
+# 🔴 5. PCA (DIMENSION REDUCTION)
+# =========================
+pca = PCA()
+pca_data = pca.fit_transform(X_scaled)
+
+exp_var_pca = pca.explained_variance_ratio_
+cum_sum_eigenvalues = np.cumsum(exp_var_pca)
+
+plt.figure(figsize=(10,6))
+plt.bar(range(1, len(exp_var_pca)+1), exp_var_pca, alpha=0.5,
+        label='Individual explained variance')
+plt.step(range(1, len(cum_sum_eigenvalues)+1), cum_sum_eigenvalues,
+         where='mid', label='Cumulative explained variance')
+plt.xlabel("Principal Components")
+plt.ylabel("Explained Variance Ratio")
+plt.legend()
+plt.title("PCA Explained Variance")
+plt.show()
+
+print(f"Cumulative variance by first 3 components: {cum_sum_eigenvalues[2]:.2%}")
+
+
+# =========================
+# 🔴 6. UNSUPERVISED LEARNING (KMEANS)
+# =========================
+
+# PCA ke baad first 3 components use
+final_data = pca_data[:, :3]
+
+# Elbow Method → clusters decide karne ke liye
+inertia = []
+for i in range(1, 11):
+    kmeans = KMeans(n_clusters=i, random_state=42, n_init=10)
+    kmeans.fit(final_data)
+    inertia.append(kmeans.inertia_)
+
+plt.figure(figsize=(10,5))
+plt.plot(range(1,11), inertia, marker='o')
+plt.title("Elbow Method")
+plt.xlabel("Number of Clusters")
+plt.ylabel("WCSS")
+plt.grid(True)
+plt.show()
+
+# Final clustering
+optimal_clusters = 3
+kmeans = KMeans(n_clusters=optimal_clusters, random_state=42, n_init=10)
+clusters = kmeans.fit_predict(final_data)
+
+# Cluster labels assign
+df['Cluster'] = clusters
+
+print("Cluster Distribution:")
+print(df['Cluster'].value_counts())
+
+# Cluster visualization
+cluster_profiles = df.drop(['country'], axis=1).groupby('Cluster').mean()
+
+plt.figure(figsize=(14,8))
+sns.heatmap(cluster_profiles.T, annot=True, cmap='viridis')
+plt.title("Cluster Feature Means")
+plt.show()
+
+
+# =========================
+# 🔴 7. SUPERVISED LEARNING
+# =========================
+
+# Cluster ko target banaya (labels)
+X_supervised = X_scaled
+y_supervised = df['Cluster']
+
+# Train-Test Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X_supervised, y_supervised, test_size=0.2, random_state=42
+)
+
+
+# =========================
+# 🔴 8. MODEL 1: LOGISTIC REGRESSION
+# =========================
+lr_model = LogisticRegression(max_iter=1000)
+lr_model.fit(X_train, y_train)
+lr_pred = lr_model.predict(X_test)
+
+print("=== Logistic Regression ===")
+print("Accuracy:", accuracy_score(y_test, lr_pred))
+print(classification_report(y_test, lr_pred))
+
+# # =========================
+# # 🔴 LOGISTIC REGRESSION (K-FOLD)
+# # =========================
+# lr_model = LogisticRegression(max_iter=1000)
+# lr_scores = cross_val_score(lr_model, X_supervised, y_supervised, cv=kfold)
+
+# print("Logistic Regression K-Fold Accuracy:", lr_scores)
+# print("Average Accuracy:", lr_scores.mean())
+
+
+# =========================
+# 🔴 9. MODEL 2: RANDOM FOREST
+# =========================
+rf_model = RandomForestClassifier(n_estimators=200, random_state=42)
+rf_model.fit(X_train, y_train)
+rf_pred = rf_model.predict(X_test)
+
+print("=== Random Forest ===")
+print("Accuracy:", accuracy_score(y_test, rf_pred))
+print(classification_report(y_test, rf_pred))
+
+
+# =========================
+# 🔴 10. MODEL 3: SVM
+# =========================
+svm_model = SVC()
+svm_model.fit(X_train, y_train)
+svm_pred = svm_model.predict(X_test)
+
+print("=== Support Vector Machine ===")
+print("Accuracy:", accuracy_score(y_test, svm_pred))
+print(classification_report(y_test, svm_pred))
+
+# =========================
+# 🔴 10. MODEL 4: Decision Tree
+# =========================
+from sklearn.tree import DecisionTreeClassifier
+
+dt = DecisionTreeClassifier()
+dt.fit(X_train, y_train)
+pred = dt.predict(X_test)
+
+print("Accuracy:", accuracy_score(y_test, pred))
+
+# =========================
+# 🔴 10. MODEL 3: Gaussian NB
+# =========================
+
+from sklearn.naive_bayes import GaussianNB
+
+nb = GaussianNB()
+nb.fit(X_train, y_train)
+pred = nb.predict(X_test)
+
+print("Accuracy:", accuracy_score(y_test, pred))
+
+# =========================
+# 🔴 11. ACCURACY COMPARISON
+# =========================
+model_accuracies = pd.DataFrame({
+    'Model': ['Logistic Regression', 'Random Forest', 'SVM'],
+    'Accuracy': [
+        accuracy_score(y_test, lr_pred),
+        accuracy_score(y_test, rf_pred),
+        accuracy_score(y_test, svm_pred)
+    ]
+})
+
+print("\nModel Comparison:")
+display(model_accuracies)
+
+plt.figure(figsize=(8,5))
+sns.barplot(x='Model', y='Accuracy', data=model_accuracies)
+plt.title("Model Accuracy Comparison")
+plt.ylim(0,1)
+plt.show()
+
+
+
+
+
+X-------------------------------------------X----------------------------------------------------------------X
+CSP:
+
+from ortools.sat.python import cp_model
+
+model = cp_model.CpModel()
+
+courses = ["OOP", "DSA", "AI", "DBMS", "CN", "SE"]
+
+rooms = range(3)   # 0=R1,1=R2,2=R3
+times = range(3)   # 0=Morning,1=Noon,2=Evening
+
+# Variables
+room = {c: model.NewIntVar(0,2,f"{c}_room") for c in courses}
+time = {c: model.NewIntVar(0,2,f"{c}_time") for c in courses}
+
+# 🔹 Basic constraints
+model.Add(room["OOP"] != 2)            # not R3
+model.Add(room["AI"] <= 1)             # R1 or R2
+model.Add(time["CN"] != 2)             # not Evening
+model.Add(time["DBMS"] == 0)           # Morning
+
+# 🔹 Resource constraint
+for i in range(len(courses)):
+    for j in range(i+1, len(courses)):
+        c1, c2 = courses[i], courses[j]
+        model.Add(room[c1] != room[c2]).OnlyEnforceIf(time[c1] == time[c2])
+
+# 🔹 C1
+model.Add(time["OOP"] == 0).OnlyEnforceIf(room["DSA"] == 0)
+
+# 🔹 C2
+model.Add(time["CN"] == 1).OnlyEnforceIf(time["SE"] != 1)
+
+# 🔹 C3
+is_evening = model.NewBoolVar("ai_evening")
+model.Add(time["AI"] == 2).OnlyEnforceIf(is_evening)
+model.Add(time["AI"] != 2).OnlyEnforceIf(is_evening.Not())
+
+model.Add(room["DBMS"] == 1).OnlyEnforceIf(is_evening)
+model.Add(room["DBMS"] == 0).OnlyEnforceIf(is_evening.Not())
+
+# 🔹 Solve
+solver = cp_model.CpSolver()
+status = solver.Solve(model)
+
+# 🔹 Output
+if status == cp_model.FEASIBLE or status == cp_model.OPTIMAL:
+    for c in courses:
+        print(c, "-> Room:", solver.Value(room[c]), "Time:", solver.Value(time[c]))
+else:
+    print("No solution")
+
+
+
+
+
+X-------------------------------------------X----------------------------------------------------------------X
+ALPHA BETA 
+
+import math
+
+# 🔹 Node class
+class Node:
+    def __init__(self, value):
+        self.value = value
+        self.children = []
+        self.minmax_value = None
+
+
+# 🔹 Alpha-Beta function
+def alpha_beta(node, depth, alpha, beta, maximizing):
+    
+    # Leaf node
+    if depth == 3 or not node.children:
+        return node.value
+    
+    if maximizing:  # MAX player
+        value = -math.inf
+        for child in node.children:
+            value = max(value, alpha_beta(child, depth+1, alpha, beta, False))
+            alpha = max(alpha, value)
+            if beta <= alpha:
+                print("Pruned:", child.value)
+                break
+        node.minmax_value = value
+        return value
+    
+    else:  # MIN player
+        value = math.inf
+        for child in node.children:
+            value = min(value, alpha_beta(child, depth+1, alpha, beta, True))
+            beta = min(beta, value)
+            if beta <= alpha:
+                print("Pruned:", child.value)
+                break
+        node.minmax_value = value
+        return value
+
+
+# 🔹 Constructing the tree
+
+root = Node('A')
+
+n1 = Node('B')
+n2 = Node('C')
+root.children = [n1, n2]
+
+n3 = Node('D')
+n4 = Node('E')
+n5 = Node('F')
+n6 = Node('G')
+
+n1.children = [n3, n4]
+n2.children = [n5, n6]
+
+# Leaves
+n3.children = [Node(2), Node(3)]
+n4.children = [Node(5), Node(9)]
+n5.children = [Node(0), Node(1)]
+n6.children = [Node(7), Node(5)]
+
+
+# 🔹 Run
+result = alpha_beta(root, 0, -math.inf, math.inf, True)
+
+print("\nOptimal Value:", result)
+
+# 🔹 Print node values
+print("\nMinimax values:")
+print("A:", root.minmax_value)
+print("B:", n1.minmax_value)
+print("C:", n2.minmax_value)
+print("D:", n3.minmax_value)
+print("E:", n4.minmax_value)
+print("F:", n5.minmax_value)
+print("G:", n6.minmax_value)
+
+
+
+
+
+
+X-------------------------------------------X----------------------------------------------------------------X
+
+beysian:
+
+# =========================
+# 🔴 IMPORT LIBRARIES
+# =========================
+from pgmpy.models import BayesianModel
+from pgmpy.factors.discrete import TabularCPD
+from pgmpy.inference import VariableElimination
+
+
+# =========================
+# 🔴 CREATE MODEL (GRAPH)
+# =========================
+model = BayesianModel([
+    ('B', 'A'),   # Burglary → Alarm
+    ('E', 'A'),   # Earthquake → Alarm
+    ('A', 'J'),   # Alarm → JohnCalls
+    ('A', 'M')    # Alarm → MaryCalls
+])
+
+
+# =========================
+# 🔴 DEFINE CPDs (PROBABILITY TABLES)
+# =========================
+
+# Burglary
+cpd_B = TabularCPD(
+    variable='B',
+    variable_card=2,
+    values=[[0.999],   # B = False
+            [0.001]]   # B = True
+)
+
+# Earthquake
+cpd_E = TabularCPD(
+    variable='E',
+    variable_card=2,
+    values=[[0.998],
+            [0.002]]
+)
+
+# Alarm (depends on B and E)
+cpd_A = TabularCPD(
+    variable='A',
+    variable_card=2,
+    values=[
+        [0.999, 0.71, 0.06, 0.05],  # A = False
+        [0.001, 0.29, 0.94, 0.95]   # A = True
+    ],
+    evidence=['B', 'E'],
+    evidence_card=[2, 2]
+)
+
+# JohnCalls (depends on Alarm)
+cpd_J = TabularCPD(
+    variable='J',
+    variable_card=2,
+    values=[
+        [0.95, 0.10],  # J = False
+        [0.05, 0.90]   # J = True
+    ],
+    evidence=['A'],
+    evidence_card=[2]
+)
+
+# MaryCalls (depends on Alarm)
+cpd_M = TabularCPD(
+    variable='M',
+    variable_card=2,
+    values=[
+        [0.99, 0.30],  # M = False
+        [0.01, 0.70]   # M = True
+    ],
+    evidence=['A'],
+    evidence_card=[2]
+)
+
+
+# =========================
+# 🔴 ADD CPDs TO MODEL
+# =========================
+model.add_cpds(cpd_B, cpd_E, cpd_A, cpd_J, cpd_M)
+
+
+# =========================
+# 🔴 CHECK MODEL
+# =========================
+print("Model valid:", model.check_model())
+
+
+# =========================
+# 🔴 INFERENCE (QUERY)
+# =========================
+inference = VariableElimination(model)
+
+# Query: P(B | J=1, M=1)
+result = inference.query(variables=['B'], evidence={'J': 1, 'M': 1})
+
+print("\nProbability of Burglary given John & Mary called:")
+print(result)
+
+
+
+
+
+
+X-------------------------------------------X----------------------------------------------------------------X
+markov chain:
+
+import numpy as np
+
+# =========================
+# 🔴 DEFINE STATES
+# =========================
+states = ["Red", "Blue"]
+
+# =========================
+# 🔴 TRANSITION MATRIX
+# =========================
+# From Red → [Red, Blue]
+# From Blue → [Red, Blue]
+transition_matrix = np.array([
+    [0.5, 0.5],   # Red
+    [0.5, 0.5]    # Blue
+])
+
+# =========================
+# 🔴 MARKOV SIMULATION FUNCTION
+# =========================
+def simulate_markov_process(initial_state, num_steps):
+    
+    current_state = initial_state
+    state_sequence = [current_state]
+    
+    for _ in range(num_steps):
+        
+        # Agar current state Red hai
+        if current_state == "Red":
+            next_state = np.random.choice(states, p=transition_matrix[0])
+        
+        # Agar current state Blue hai
+        else:
+            next_state = np.random.choice(states, p=transition_matrix[1])
+        
+        # Update state
+        state_sequence.append(next_state)
+        current_state = next_state
+    
+    return state_sequence
+
+
+# =========================
+# 🔴 RUN SIMULATION
+# =========================
+initial_state = "Red"
+num_steps = 10
+
+state_sequence = simulate_markov_process(initial_state, num_steps)
+
+# =========================
+# 🔴 OUTPUT
+# =========================
+print(f"State sequence for {num_steps} steps starting from {initial_state}:")
+print(" -> ".join(state_sequence))
+
